@@ -8,3 +8,6 @@ booking report2 : https://github.com/swaraj1219/Bus-Travel-Booking-Management-Sy
 
 Coupons and offers : https://github.com/swaraj1219/Bus-Travel-Booking-Management-System/blob/main/bus-travel-booking/images/Coupons%20%26%20Offers.png
 
+Dashboard : https://github.com/swaraj1219/Bus-Travel-Booking-Management-System/blob/main/bus-travel-booking/images/Dashboard.png
+
+
