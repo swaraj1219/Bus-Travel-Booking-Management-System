@@ -10,4 +10,7 @@ Coupons and offers : https://github.com/swaraj1219/Bus-Travel-Booking-Management
 
 Dashboard : https://github.com/swaraj1219/Bus-Travel-Booking-Management-System/blob/main/bus-travel-booking/images/Dashboard.png
 
+Fee Comparision : https://github.com/swaraj1219/Bus-Travel-Booking-Management-System/blob/main/bus-travel-booking/images/Fare%20comparison.png
+
+
 
