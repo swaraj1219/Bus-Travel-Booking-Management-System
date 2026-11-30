@@ -12,5 +12,8 @@ Dashboard : https://github.com/swaraj1219/Bus-Travel-Booking-Management-System/b
 
 Fee Comparision : https://github.com/swaraj1219/Bus-Travel-Booking-Management-System/blob/main/bus-travel-booking/images/Fare%20comparison.png
 
+manage bookings : https://github.com/swaraj1219/Bus-Travel-Booking-Management-System/blob/main/bus-travel-booking/images/Manage%20bookings.png
+
+
 
 
