@@ -18,6 +18,9 @@ Payements : https://github.com/swaraj1219/Bus-Travel-Booking-Management-System/b
 
 Search Buses : https://github.com/swaraj1219/Bus-Travel-Booking-Management-System/blob/main/bus-travel-booking/images/Search%20buses.png
 
+Seat Selection : https://github.com/swaraj1219/Bus-Travel-Booking-Management-System/blob/main/bus-travel-booking/images/Seat%20selections.png
+
+
 
 
 
