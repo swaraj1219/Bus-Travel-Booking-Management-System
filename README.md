@@ -16,6 +16,9 @@ manage bookings : https://github.com/swaraj1219/Bus-Travel-Booking-Management-Sy
 
 Payements : https://github.com/swaraj1219/Bus-Travel-Booking-Management-System/blob/main/bus-travel-booking/images/Payments.png
 
+Search Buses : https://github.com/swaraj1219/Bus-Travel-Booking-Management-System/blob/main/bus-travel-booking/images/Search%20buses.png
+
+
 
 
 
