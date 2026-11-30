@@ -2,5 +2,6 @@
 
 All bookings : https://github.com/swaraj1219/Bus-Travel-Booking-Management-System/blob/main/bus-travel-booking/images/All%20bookings.png
 
-Booking report1 ; https://github.com/swaraj1219/Bus-Travel-Booking-Management-System/blob/main/bus-travel-booking/images/Booking%20Reports%201.png
+Booking report1 : https://github.com/swaraj1219/Bus-Travel-Booking-Management-System/blob/main/bus-travel-booking/images/Booking%20Reports%201.png
 
+booking report2 : https://github.com/swaraj1219/Bus-Travel-Booking-Management-System/blob/main/bus-travel-booking/images/Booking%20Reports2.png
