@@ -5,60 +5,690 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Bus Travel Booking Management System</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link rel="stylesheet" href="/css/style.css">
+    <link rel="stylesheet" href="css/style.css">
+    <style>
+        body {
+            margin: 0;
+            background: #f4f7fb;
+            font-family: Arial, sans-serif;
+            color: #263445;
+        }
+        .dashboard-layout {
+            display: flex;
+            min-height: 100vh;
+        }
+        .sidebar {
+            width: 255px;
+            min-height: 100vh;
+            background: #102b50;
+            color: white;
+            padding: 25px 15px;
+            flex-shrink: 0;
+        }
+        .brand {
+            font-size: 21px;
+            font-weight: bold;
+            padding: 5px 12px 30px;
+            border-bottom: 1px solid rgba(255,255,255,.15);
+            margin-bottom: 25px;
+        }
+        .brand span {
+            display: block;
+            font-size: 12px;
+            font-weight: normal;
+            color: #b9cce3;
+            margin-top: 5px;
+        }
+        .menu-heading {
+            color: #9fb5d0;
+            font-size: 11px;
+            font-weight: bold;
+            letter-spacing: 1px;
+            padding: 0 12px;
+            margin-bottom: 12px;
+        }
+        .sidebar a {
+            display: block;
+            color: #dce7f5;
+            text-decoration: none;
+            padding: 13px 14px;
+            border-radius: 7px;
+            margin-bottom: 6px;
+            font-size: 14px;
+            cursor: pointer;
+        }
+        .sidebar a:hover,
+        .sidebar a.active {
+            background: #2363ad;
+            color: white;
+        }
+        .sidebar a span {
+            display: inline-block;
+            width: 27px;
+        }
+        .main-content {
+            flex: 1;
+            min-width: 0;
+        }
+        .topbar {
+            height: 75px;
+            background: white;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 35px;
+            box-shadow: 0 2px 8px rgba(0,0,0,.04);
+        }
+        .topbar h5 {
+            margin: 0;
+            font-weight: bold;
+            color: #18385e;
+        }
+        .admin-label {
+            color: #52677f;
+            font-size: 14px;
+        }
+        .content-area {
+            padding: 32px;
+        }
+        .page-section {
+            display: none;
+        }
+        .page-section.active-section {
+            display: block;
+        }
+        .page-heading {
+            color: #18385e;
+            font-size: 26px;
+            font-weight: bold;
+            margin-bottom: 8px;
+        }
+        .page-description {
+            color: #718096;
+            margin-bottom: 25px;
+        }
+        .summary-card,
+        .content-card {
+            background: white;
+            border-radius: 12px;
+            padding: 25px;
+            box-shadow: 0 3px 15px rgba(20,50,90,.06);
+            border: 1px solid #edf1f6;
+            margin-bottom: 22px;
+        }
+        .summary-icon {
+            width: 45px;
+            height: 45px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 22px;
+            margin-bottom: 17px;
+        }
+        .icon-blue { background: #e7f0ff; }
+        .icon-green { background: #e5f8ef; }
+        .icon-orange { background: #fff1df; }
+        .icon-purple { background: #f0eaff; }
+        .summary-card h6 {
+            color: #718096;
+            font-size: 14px;
+        }
+        .summary-card h3 {
+            color: #18385e;
+            font-size: 25px;
+            font-weight: bold;
+            margin: 0;
+        }
+        .content-card h5 {
+            color: #18385e;
+            font-weight: bold;
+            margin-bottom: 20px;
+        }
+        .form-label {
+            font-weight: bold;
+            color: #34465d;
+        }
+        .form-control,
+        .form-select {
+            padding: 10px;
+            border-radius: 7px;
+        }
+        .btn-primary {
+            background: #2363ad;
+            border-color: #2363ad;
+        }
+        .btn-primary:hover {
+            background: #174b89;
+            border-color: #174b89;
+        }
+        .table thead th {
+            background: #18385e;
+            color: white;
+            white-space: nowrap;
+        }
+        .quick-link {
+            display: block;
+            padding: 16px;
+            border: 1px solid #e8edf4;
+            border-radius: 9px;
+            color: #263445;
+            text-decoration: none;
+            margin-bottom: 12px;
+            cursor: pointer;
+        }
+        .quick-link:hover {
+            border-color: #2363ad;
+            background: #f5f9ff;
+            color: #2363ad;
+        }
+        .quick-link strong {
+            display: block;
+        }
+        .quick-link small {
+            color: #7b8999;
+        }
+        .footer {
+            text-align: center;
+            color: #8794a5;
+            font-size: 12px;
+            padding: 25px 10px;
+        }
+        @media (max-width: 768px) {
+            .dashboard-layout {
+                display: block;
+            }
+            .sidebar {
+                width: 100%;
+                min-height: auto;
+            }
+            .topbar {
+                padding: 0 18px;
+            }
+            .content-area {
+                padding: 20px 15px;
+            }
+        }
+    </style>
 </head>
 <body>
-<nav class="navbar navbar-dark bg-primary shadow-sm">
-    <div class="container"><span class="navbar-brand mb-0 h1">Bus Travel Booking Management System</span></div>
-</nav>
-<main class="container py-4">
-    <div id="alertBox" class="alert d-none" role="alert"></div>
-    <div class="row g-4">
-        <section class="col-lg-4">
-            <div class="card shadow-sm">
-                <div class="card-header fw-bold" id="formHeading">Add Bus Booking</div>
-                <div class="card-body">
+<div class="dashboard-layout">
+    <!-- SIDEBAR -->
+    <aside class="sidebar">
+        <div class="brand">
+            🚌 Bus Booking
+            <span>Management System</span>
+        </div>
+        <div class="menu-heading">MAIN MENU</div>
+        <a class="active" data-page="dashboard">
+            <span>▦</span> Dashboard
+        </a>
+        <a data-page="bookings">
+            <span>▤</span> Manage Bookings
+        </a>
+        <a data-page="search">
+            <span>🔍</span> Search Buses
+        </a>
+        <a data-page="fares">
+            <span>₹</span> Fare Comparison
+        </a>
+        <a data-page="coupons">
+            <span>🎟</span> Coupons & Offers
+        </a>
+        <a data-page="seats">
+            <span>💺</span> Seat Selection
+        </a>
+        <a data-page="payments">
+            <span>💳</span> Payments
+        </a>
+        <a data-page="reports">
+            <span>📊</span> Booking Reports
+        </a>
+    </aside>
+    <!-- MAIN CONTENT -->
+    <main class="main-content">
+        <header class="topbar">
+            <h5 id="topbarTitle">Dashboard</h5>
+            <div class="admin-label">Administrator</div>
+        </header>
+        <div class="content-area">
+            <!-- DASHBOARD HOME -->
+            <section id="dashboard" class="page-section active-section">
+                <h2 class="page-heading">Welcome to Bus Booking Dashboard</h2>
+                <p class="page-description">
+                    Manage your bus bookings and travel services from one place.
+                </p>
+                <div class="row g-4">
+                    <div class="col-sm-6 col-xl-3">
+                        <div class="summary-card">
+                            <div class="summary-icon icon-blue">🚌</div>
+                            <h6>Manage Reservations</h6>
+                            <h3>Bookings</h3>
+                        </div>
+                    </div>
+                    <div class="col-sm-6 col-xl-3">
+                        <div class="summary-card">
+                            <div class="summary-icon icon-green">🔍</div>
+                            <h6>Find Your Journey</h6>
+                            <h3>Bus Search</h3>
+                        </div>
+                    </div>
+                    <div class="col-sm-6 col-xl-3">
+                        <div class="summary-card">
+                            <div class="summary-icon icon-orange">🎟</div>
+                            <h6>Available Discounts</h6>
+                            <h3>Coupons</h3>
+                        </div>
+                    </div>
+                    <div class="col-sm-6 col-xl-3">
+                        <div class="summary-card">
+                            <div class="summary-icon icon-purple">📊</div>
+                            <h6>View Booking Details</h6>
+                            <h3>Reports</h3>
+                        </div>
+                    </div>
+                </div>
+                <div class="content-card mt-4">
+                    <h5>Quick Access</h5>
+                    <p class="text-muted">
+                        Select a service to get started.
+                    </p>
+                    <div class="row">
+                        <div class="col-md-6">
+                            <a class="quick-link" data-page="bookings">
+                                <strong>📋 Manage Bookings</strong>
+                                <small>Create, view, update and cancel bookings</small>
+                            </a>
+                        </div>
+                        <div class="col-md-6">
+                            <a class="quick-link" data-page="search">
+                                <strong>🚌 Search Buses</strong>
+                                <small>Find buses by route and travel date</small>
+                            </a>
+                        </div>
+                        <div class="col-md-6">
+                            <a class="quick-link" data-page="fares">
+                                <strong>₹ Fare Comparison</strong>
+                                <small>Compare bus ticket fares</small>
+                            </a>
+                        </div>
+                        <div class="col-md-6">
+                            <a class="quick-link" data-page="coupons">
+                                <strong>🎟 Coupons & Offers</strong>
+                                <small>Apply discounts to your bookings</small>
+                            </a>
+                        </div>
+                        <div class="col-md-6">
+                            <a class="quick-link" data-page="seats">
+                                <strong>💺 Seat Selection</strong>
+                                <small>View and select available seats</small>
+                            </a>
+                        </div>
+                        <div class="col-md-6">
+                            <a class="quick-link" data-page="payments">
+                                <strong>💳 Payments</strong>
+                                <small>Proceed to demo payment</small>
+                            </a>
+                        </div>
+                        <div class="col-md-6">
+                            <a class="quick-link" data-page="reports">
+                                <strong>📈 Booking Reports</strong>
+                                <small>View booking reports</small>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </section>            <!-- MANAGE BOOKINGS -->
+            <section id="bookings" class="page-section">
+                <h2 class="page-heading">Manage Bookings</h2>
+                <p class="page-description">Create and manage passenger reservations.</p>
+                <div class="content-card">
+                    <h5>Booking Details</h5>
                     <form id="bookingForm">
                         <input type="hidden" id="bookingId">
-                        <div class="mb-3"><label class="form-label" for="passengerName">Passenger Name</label><input class="form-control" id="passengerName" maxlength="100" required></div>
-                        <div class="mb-3"><label class="form-label" for="busNumber">Bus Number</label><input class="form-control" id="busNumber" maxlength="30" required></div>
-                        <div class="mb-3"><label class="form-label" for="source">Source</label><input class="form-control" id="source" maxlength="100" required></div>
-                        <div class="mb-3"><label class="form-label" for="destination">Destination</label><input class="form-control" id="destination" maxlength="100" required></div>
-                        <div class="mb-3"><label class="form-label" for="travelDate">Travel Date</label><input type="date" class="form-control" id="travelDate" required></div>
-                        <div class="mb-3"><label class="form-label" for="seatNumber">Seat Number (1–50)</label><input type="number" min="1" max="50" class="form-control" id="seatNumber" required></div>
-                        <div class="mb-3"><label class="form-label" for="ticketFare">Ticket Fare (₹)</label><input type="number" min="0.01" step="0.01" class="form-control" id="ticketFare" required></div>
-                        <button class="btn btn-primary" type="submit" id="saveButton">Save Booking</button>
-                        <button class="btn btn-outline-secondary" type="button" id="resetButton">Reset</button>
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label class="form-label" for="passengerName">Passenger Name</label>
+                                <input type="text" class="form-control" id="passengerName" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label" for="busNumber">Bus Number</label>
+                                <input type="text" class="form-control" id="busNumber" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label" for="source">Source</label>
+                                <input type="text" class="form-control" id="source" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label" for="destination">Destination</label>
+                                <input type="text" class="form-control" id="destination" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label" for="travelDate">Travel Date</label>
+                                <input type="date" class="form-control" id="travelDate" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label" for="seatNumber">Seat Number</label>
+                                <input type="text" class="form-control" id="seatNumber" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label" for="ticketFare">Ticket Fare (₹)</label>
+                                <input type="number" class="form-control" id="ticketFare" min="0" step="0.01" required>
+                            </div>
+                        </div>
+                        <div class="mt-4">
+                            <button type="submit" class="btn btn-primary">Save Booking</button>
+                            <button type="reset" class="btn btn-secondary ms-2">Clear</button>
+                        </div>
                     </form>
                 </div>
-            </div>
-        </section>
-        <section class="col-lg-8">
-            <div class="card shadow-sm">
-                <div class="card-header fw-bold">Booking Records</div>
-                <div class="card-body">
-                    <div class="row g-2 mb-3">
-                        <div class="col-md-4"><label class="form-label" for="reportSource">Route source</label><input class="form-control" id="reportSource" placeholder="Source"></div>
-                        <div class="col-md-4"><label class="form-label" for="reportDest">Route destination</label><input class="form-control" id="reportDest" placeholder="Destination"></div>
-                        <div class="col-md-4 d-flex align-items-end"><button class="btn btn-outline-primary w-100" id="routeReport">Search Route</button></div>
-                        <div class="col-md-4"><label class="form-label" for="reportDate">Travel date</label><input type="date" class="form-control" id="reportDate"></div>
-                        <div class="col-md-4 d-flex align-items-end"><button class="btn btn-outline-primary w-100" id="dateReport">Search Date</button></div>
-                        <div class="col-md-4"><label class="form-label" for="reportPassenger">Passenger name</label><input class="form-control" id="reportPassenger" placeholder="Passenger"></div>
-                        <div class="col-md-4 d-flex align-items-end"><button class="btn btn-outline-primary w-100" id="passengerReport">Search Passenger</button></div>
-                        <div class="col-md-4 d-flex align-items-end"><button class="btn btn-secondary w-100" id="showAll">Show All</button></div>
-                    </div>
+                <div class="content-card">
+                    <h5>All Bookings</h5>
                     <div class="table-responsive">
-                        <table class="table table-striped table-hover align-middle">
-                            <thead class="table-light"><tr><th>ID</th><th>Passenger</th><th>Bus</th><th>Route</th><th>Date</th><th>Seat</th><th>Fare</th><th>Actions</th></tr></thead>
-                            <tbody id="bookingTable"><tr><td colspan="8" class="text-center">Loading bookings...</td></tr></tbody>
+                        <table class="table table-bordered table-hover">
+                            <thead>
+                                <tr>
+                                    <th>Booking ID</th>
+                                    <th>Passenger</th>
+                                    <th>Bus Number</th>
+                                    <th>Source</th>
+                                    <th>Destination</th>
+                                    <th>Travel Date</th>
+                                    <th>Seat</th>
+                                    <th>Fare</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="bookingTable"></tbody>
                         </table>
                     </div>
-                    <small class="text-muted" id="resultCount"></small>
                 </div>
+            </section>
+
+            <!-- SEARCH BUSES -->
+            <section id="search" class="page-section">
+                <h2 class="page-heading">Search Buses</h2>
+                <p class="page-description">Find available buses for your journey.</p>
+                <div class="content-card">
+                    <h5>Journey Details</h5>
+                    <form id="busSearchForm">
+                        <div class="row g-3">
+                            <div class="col-md-4">
+                                <label class="form-label" for="busSource">From</label>
+                                <input type="text" class="form-control" id="busSource" required>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label" for="busDestination">To</label>
+                                <input type="text" class="form-control" id="busDestination" required>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label" for="busTravelDate">Travel Date</label>
+                                <input type="date" class="form-control" id="busTravelDate" required>
+                            </div>
+                        </div>
+                        <button type="submit" class="btn btn-primary mt-4">
+                            Search Buses
+                        </button>
+                    </form>
+                </div>
+                <div class="content-card">
+                    <h5>Available Buses</h5>
+                    <div id="busSearchResults">
+                        <p class="text-muted">Enter journey details to search for buses.</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- FARE COMPARISON -->
+            <section id="fares" class="page-section">
+                <h2 class="page-heading">Fare Comparison</h2>
+                <p class="page-description">Compare the cheapest and highest-priced buses.</p>
+                <div class="content-card">
+                    <h5>Journey Details</h5>
+                    <div class="row g-3">
+                        <div class="col-md-4">
+                            <label class="form-label" for="fareSource">Source</label>
+                            <input type="text" class="form-control" id="fareSource">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label" for="fareDestination">Destination</label>
+                            <input type="text" class="form-control" id="fareDestination">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label" for="fareTravelDate">Travel Date</label>
+                            <input type="date" class="form-control" id="fareTravelDate">
+                        </div>
+                    </div>
+                    <div class="mt-4">
+                        <button type="button" class="btn btn-success" id="cheapestBtn">
+                            Cheapest Bus
+                        </button>
+                        <button type="button" class="btn btn-danger ms-2" id="highestPriceBtn">
+                            Highest Price Bus
+                        </button>
+                    </div>
+                </div>
+                <div class="content-card">
+                    <h5>Fare Comparison Results</h5>
+                    <div id="fareComparisonResults"></div>
+                </div>
+            </section>
+
+            <!-- COUPONS -->
+            <section id="coupons" class="page-section">
+                <h2 class="page-heading">Coupons & Offers</h2>
+                <p class="page-description">Apply coupon codes to receive discounts.</p>
+                <div class="content-card">
+                    <h5>Apply Coupon</h5>
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label" for="couponCode">Coupon Code</label>
+                            <input type="text" class="form-control" id="couponCode" placeholder="Enter coupon code">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label" for="discountedFare">Discounted Fare (₹)</label>
+                            <input type="text" class="form-control" id="discountedFare" readonly>
+                        </div>
+                    </div>
+                    <button type="button" class="btn btn-primary mt-4" id="applyCouponBtn">
+                        Apply Coupon
+                    </button>
+                    <p id="couponMessage" class="mt-3"></p>
+                </div>
+            </section>
+                        <!-- SEAT SELECTION -->
+            <section id="seats" class="page-section">
+                <h2 class="page-heading">Seat Selection</h2>
+                <p class="page-description">Choose your preferred available bus seat.</p>
+
+                <div class="content-card">
+                    <h5>Available Seats</h5>
+
+                    <div class="mb-3">
+                        <span class="badge bg-success">Available</span>
+                        <span class="badge bg-primary">Selected</span>
+                        <span class="badge bg-danger">Booked</span>
+                    </div>
+
+                    <div id="seatSelection">
+                        <p class="text-muted">
+                            Search for a bus and select it to view its seats.
+                        </p>
+                    </div>
+
+                    <input type="hidden" id="selectedSeat">
+                </div>
+            </section>
+
+            <!-- PAYMENTS -->
+            <section id="payments" class="page-section">
+                <h2 class="page-heading">Payments</h2>
+                <p class="page-description">Complete your demo booking payment.</p>
+
+                <div class="content-card">
+                    <h5>Payment Details</h5>
+
+                    <div class="mb-3">
+                        <label class="form-label" for="paymentAmount">Payment Amount (₹)</label>
+                        <input type="number" class="form-control" id="paymentAmount" readonly>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label" for="paymentMethod">Payment Method</label>
+                        <select class="form-select" id="paymentMethod">
+                            <option value="">Select Payment Method</option>
+                            <option value="UPI">UPI</option>
+                            <option value="CARD">Debit / Credit Card</option>
+                            <option value="NETBANKING">Net Banking</option>
+                        </select>
+                    </div>
+
+                    <div id="paymentDetailsSection" class="mb-3">
+                        <label class="form-label" for="paymentDetails">Payment Details</label>
+                        <input type="text" class="form-control" id="paymentDetails"
+                               placeholder="Enter demo payment details">
+                    </div>
+
+                    <button type="button" class="btn btn-primary" id="payNowBtn">
+                        Pay Now
+                    </button>
+
+                    <p id="paymentMessage" class="mt-3"></p>
+                </div>
+            </section>
+
+            <!-- BOOKING REPORTS -->
+            <section id="reports" class="page-section">
+                <h2 class="page-heading">Booking Reports</h2>
+                <p class="page-description">View reports by route, date or passenger.</p>
+
+                <div class="content-card">
+                    <h5>Route Report</h5>
+                    <div class="row g-3">
+                        <div class="col-md-5">
+                            <label class="form-label" for="reportSource">Source</label>
+                            <input type="text" class="form-control" id="reportSource">
+                        </div>
+
+                        <div class="col-md-5">
+                            <label class="form-label" for="reportDestination">Destination</label>
+                            <input type="text" class="form-control" id="reportDestination">
+                        </div>
+
+                        <div class="col-md-2 d-flex align-items-end">
+                            <button type="button" class="btn btn-primary w-100" id="routeReportBtn">
+                                Search
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="content-card">
+                    <h5>Date Report</h5>
+                    <div class="row g-3">
+                        <div class="col-md-9">
+                            <label class="form-label" for="reportTravelDate">Travel Date</label>
+                            <input type="date" class="form-control" id="reportTravelDate">
+                        </div>
+
+                        <div class="col-md-3 d-flex align-items-end">
+                            <button type="button" class="btn btn-primary w-100" id="dateReportBtn">
+                                Search
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="content-card">
+                    <h5>Passenger Report</h5>
+                    <div class="row g-3">
+                        <div class="col-md-9">
+                            <label class="form-label" for="reportPassengerName">Passenger Name</label>
+                            <input type="text" class="form-control" id="reportPassengerName">
+                        </div>
+
+                        <div class="col-md-3 d-flex align-items-end">
+                            <button type="button" class="btn btn-primary w-100" id="passengerReportBtn">
+                                Search
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="content-card">
+                    <h5>Report Results</h5>
+                    <div id="reportResults"></div>
+                    <p id="reportMessage"></p>
+                </div>
+            </section>
+
+            <div class="footer">
+                Bus Travel Booking Management System
             </div>
-        </section>
-    </div>
-</main>
-<script src="/js/app.js"></script>
+
+        </div>
+    </main>
+</div>
+
+<script>
+    // Sidebar navigation: show one section at a time.
+    const menuLinks = document.querySelectorAll(".sidebar a[data-page]");
+    const quickLinks = document.querySelectorAll(".quick-link[data-page]");
+    const sections = document.querySelectorAll(".page-section");
+    const topbarTitle = document.getElementById("topbarTitle");
+
+    function showPage(pageId) {
+        sections.forEach(section => {
+            section.classList.remove("active-section");
+        });
+
+        const selectedSection = document.getElementById(pageId);
+
+        if (selectedSection) {
+            selectedSection.classList.add("active-section");
+        }
+
+        menuLinks.forEach(link => {
+            link.classList.toggle("active", link.dataset.page === pageId);
+        });
+
+        const activeLink = Array.from(menuLinks).find(
+            link => link.dataset.page === pageId
+        );
+
+        if (topbarTitle) {
+            topbarTitle.textContent = activeLink
+                ? activeLink.textContent.trim()
+                : "Dashboard";
+        }
+
+        window.scrollTo(0, 0);
+    }
+
+    menuLinks.forEach(link => {
+        link.addEventListener("click", function () {
+            showPage(this.dataset.page);
+        });
+    });
+
+    quickLinks.forEach(link => {
+        link.addEventListener("click", function () {
+            showPage(this.dataset.page);
+        });
+    });
+</script>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="js/app.js"></script>
+
 </body>
 </html>
+
+
+
+
+
+
+            
+
+
