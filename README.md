@@ -122,10 +122,10 @@ CREATE DATABASE bus_booking_db;
 
 ## 9. Live Demo
 
-Deployment link: To be added after successful deployment.
+[Click here to visit the Bus Travel Booking Management System](https://bus-travel-booking.onrender.com)
 
 ## 10. Author Details
 
 **Name:** Swaraj Kangralkar
 
-**USN:** Add your USN here.
+**USN:** 4AL25CS405.
