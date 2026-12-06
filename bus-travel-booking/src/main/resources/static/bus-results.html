@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<meta content="#101c35" name="theme-color"/>
+<title>Available Buses | RouteWise</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&amp;family=Manrope:wght@500;600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="/css/style.css" rel="stylesheet"/>
+</head>
+<body data-page="journey-results">
+<div class="app-shell">
+<aside class="sidebar">
+<a aria-label="RouteWise home" class="brand" href="/index.html"><span class="brand-mark">R</span><span>routewise<small>TRAVEL MANAGEMENT</small></span></a>
+<div class="side-label">WORKSPACE</div>
+<nav aria-label="Main navigation" class="side-nav"><a class="nav-link" href="/index.html">▦  Dashboard</a><a class="nav-link active" href="/book.html">＋  Book Ticket</a><a class="nav-link" href="/bookings.html">▤  View Bookings</a><a class="nav-link" href="/manage.html">↻  Manage Bookings</a><a class="nav-link" href="/reports.html">⌕  Reports</a></nav>
+<div class="sidebar-bottom"><div class="help-card"><span class="help-icon">✦</span><strong>Need a hand?</strong><p>Manage bookings and review your travel records from one place.</p></div></div>
+</aside>
+<main class="main-content" id="top">
+<header class="topbar"><div><div class="eyebrow">TRAVEL OPERATIONS / BOOK TICKET</div><h1>Available Buses</h1><p class="subheading">Plan and manage your journey</p></div><div class="topbar-right"><div class="date-chip" id="todayLabel">Today</div></div></header>
+
+
+
+<div class="journey-steps"><span class="">1. Search</span><span class="current">2. Bus</span><span class="">3. Seat</span><span class="">4. Passenger</span><span class="">5. Confirmation</span></div><div id="journeyMessage" class="inline-message" role="status" hidden></div><section class="panel"><div class="panel-heading"><div><div class="eyebrow">STEP 2 / CHOOSE BUS</div><h2 id="routeTitle">Available buses</h2><p id="routeDate"></p></div><a href="/book.html">Change search</a></div><div class="field"><label for="sort">Sort by</label><select id="sort"><option value="search">Recommended</option><option value="cheapest">Lowest fare</option><option value="highest-price">Highest fare</option></select></div><div id="busResults"></div></section><footer class="footer"><span>© <span id="yearLabel"></span> RouteWise Travel Management</span><span>Simple journeys. Better organised.</span></footer>
+</main>
+</div>
+
+<script defer="" src="/js/app.js"></script>
+<script defer src="/js/journey.js"></script></body>
+</html>

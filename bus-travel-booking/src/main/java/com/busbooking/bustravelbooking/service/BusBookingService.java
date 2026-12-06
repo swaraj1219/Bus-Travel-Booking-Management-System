@@ -1,11 +1,11 @@
+
 package com.busbooking.bustravelbooking.service;
 
-import java.time.LocalDate;
 import java.util.List;
+import com.busbooking.bustravelbooking.entity.Bus;
+import com.busbooking.bustravelbooking.repository.BusRepository;
 
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
-import org.springframework.web.server.ResponseStatusException;
 
 import com.busbooking.bustravelbooking.entity.BusBooking;
 import com.busbooking.bustravelbooking.repository.BusBookingRepository;
@@ -15,79 +15,122 @@ public class BusBookingService {
 
     private final BusBookingRepository repository;
 
-    public BusBookingService(BusBookingRepository repository) {
+    private final BusRepository busRepository;
+
+    public BusBookingService(BusBookingRepository repository, BusRepository busRepository) {
+        this.busRepository = busRepository;
         this.repository = repository;
     }
 
-    public List<BusBooking> findAll() {
+    // Get all bookings
+    public List<BusBooking> getAllBookings() {
         return repository.findAll();
     }
 
-    public BusBooking findById(Long id) {
+    // Get booking by ID
+    public BusBooking getBookingById(Long id) {
         return repository.findById(id)
-                .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.NOT_FOUND, "Booking not found with ID: " + id));
+                .orElseThrow(() ->
+                    new RuntimeException("Booking not found with ID: " + id));
     }
 
-    public BusBooking create(BusBooking booking) {
-        validateBusinessRules(booking, null);
-        booking.setBookingId(null);
+    // Create booking
+    public BusBooking createBooking(BusBooking booking) {
+
+        validateBooking(booking);
+
+        checkDuplicateSeat(booking, null);
+
         return repository.save(booking);
     }
 
-    public BusBooking update(Long id, BusBooking updated) {
-        BusBooking existing = findById(id);
-        validateBusinessRules(updated, id);
+    // Update booking
+    public BusBooking updateBooking(Long id, BusBooking booking) {
 
-        existing.setPassengerName(updated.getPassengerName());
-        existing.setBusNumber(updated.getBusNumber());
-        existing.setSource(updated.getSource());
-        existing.setDestination(updated.getDestination());
-        existing.setTravelDate(updated.getTravelDate());
-        existing.setSeatNumber(updated.getSeatNumber());
-        existing.setTicketFare(updated.getTicketFare());
+        BusBooking existing = getBookingById(id);
+
+        validateBooking(booking);
+
+        checkDuplicateSeat(booking, id);
+
+        existing.setPassengerName(booking.getPassengerName());
+        existing.setBusNumber(booking.getBusNumber());
+        existing.setSource(booking.getSource());
+        existing.setDestination(booking.getDestination());
+        existing.setTravelDate(booking.getTravelDate());
+        existing.setSeatNumber(booking.getSeatNumber());
+        existing.setTicketFare(booking.getTicketFare());
+
         return repository.save(existing);
     }
 
-    public void delete(Long id) {
-        repository.delete(findById(id));
+    // Delete booking
+    public void deleteBooking(Long id) {
+        BusBooking booking = getBookingById(id);
+        repository.delete(booking);
     }
 
-    public List<BusBooking> findByRoute(String source, String destination) {
-        return repository.findBySourceIgnoreCaseAndDestinationIgnoreCaseOrderByTravelDateAsc(
-                source.trim(), destination.trim());
+    // Search by route
+    public List<BusBooking> getBookingsByRoute(
+            String source, String destination) {
+
+        return repository.findBySourceIgnoreCaseAndDestinationIgnoreCase(
+                source, destination);
     }
 
-    public List<BusBooking> findByTravelDate(LocalDate travelDate) {
-        return repository.findByTravelDateOrderByBookingIdDesc(travelDate);
+    // Search by travel date
+    public List<BusBooking> getBookingsByTravelDate(
+            java.time.LocalDate travelDate) {
+
+        return repository.findByTravelDate(travelDate);
     }
 
-    public List<BusBooking> findByPassenger(String passengerName) {
-        return repository.findByPassengerNameContainingIgnoreCaseOrderByBookingIdDesc(
-                passengerName.trim());
+    // Search by passenger name
+    public List<BusBooking> getBookingsByPassengerName(
+            String passengerName) {
+
+        return repository.findByPassengerNameContainingIgnoreCase(
+                passengerName);
     }
 
-    private void validateBusinessRules(BusBooking booking, Long currentId) {
-        if (booking.getTravelDate().isBefore(LocalDate.now())) {
-            throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST, "Travel date must be today or a future date.");
+    // Validate booking details
+    private void validateBooking(BusBooking booking) {
+        Bus bus = busRepository.findByBusNumberIgnoreCase(booking.getBusNumber())
+                .orElseThrow(() -> new IllegalArgumentException("Bus not found"));
+        if (!bus.getSource().equalsIgnoreCase(booking.getSource()) || !bus.getDestination().equalsIgnoreCase(booking.getDestination())) {
+            throw new IllegalArgumentException("Bus does not operate on this route");
         }
-
-        if (booking.getSource().trim().equalsIgnoreCase(booking.getDestination().trim())) {
-            throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST, "Source and destination must be different.");
+        if (booking.getSeatNumber() == null || booking.getSeatNumber() < 1 || booking.getSeatNumber() > bus.getTotalSeats()) {
+            throw new IllegalArgumentException("Invalid seat number");
         }
+        booking.setBusNumber(bus.getBusNumber());
 
-        boolean seatAlreadyBooked = currentId == null
-                ? repository.existsByBusNumberIgnoreCaseAndTravelDateAndSeatNumber(
-                        booking.getBusNumber(), booking.getTravelDate(), booking.getSeatNumber())
-                : repository.existsByBusNumberIgnoreCaseAndTravelDateAndSeatNumberAndBookingIdNot(
-                        booking.getBusNumber(), booking.getTravelDate(),
-                        booking.getSeatNumber(), currentId);
 
-        if (seatAlreadyBooked) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT,
-                    "This seat is already booked for this bus and travel date.");
+        if (booking.getSource().equalsIgnoreCase(
+                booking.getDestination())) {
+
+            throw new IllegalArgumentException(
+                    "Source and destination cannot be the same");
+        }
+    }
+
+    // Check duplicate seat
+    private void checkDuplicateSeat(BusBooking booking, Long currentId) {
+
+        boolean duplicate = repository.findAll().stream()
+                .anyMatch(existing ->
+                    !existing.getBookingId().equals(currentId)
+                    && existing.getBusNumber().equalsIgnoreCase(
+                            booking.getBusNumber())
+                    && existing.getTravelDate().equals(
+                            booking.getTravelDate())
+                    && existing.getSeatNumber().equals(
+                            booking.getSeatNumber())
+                );
+
+        if (duplicate) {
+            throw new IllegalArgumentException(
+                    "This seat is already booked for this bus and date");
         }
     }
 }

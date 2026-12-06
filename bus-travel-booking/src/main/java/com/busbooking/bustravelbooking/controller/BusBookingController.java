@@ -1,38 +1,21 @@
+
 package com.busbooking.bustravelbooking.controller;
 
 import java.time.LocalDate;
 import java.util.List;
 
-import jakarta.validation.Valid;
-import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.NotNull;
-import jakarta.validation.constraints.DecimalMin;
-import jakarta.validation.constraints.Min;
-import jakarta.validation.constraints.Max;
-import java.math.BigDecimal;
-
-import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
-import org.springframework.validation.annotation.Validated;
-import org.springframework.web.bind.annotation.DeleteMapping;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.PutMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.ResponseStatus;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
 
 import com.busbooking.bustravelbooking.entity.BusBooking;
 import com.busbooking.bustravelbooking.service.BusBookingService;
 
-import jakarta.validation.constraints.Size;
+import jakarta.validation.Valid;
 
 @RestController
 @RequestMapping("/api/v1/bus-bookings")
-@Validated
+@CrossOrigin
 public class BusBookingController {
 
     private final BusBookingService service;
@@ -41,72 +24,86 @@ public class BusBookingController {
         this.service = service;
     }
 
+    // Get all bookings
     @GetMapping
     public List<BusBooking> getAllBookings() {
-        return service.findAll();
+        return service.getAllBookings();
     }
 
+    // Get booking by ID
     @GetMapping("/{id}")
     public BusBooking getBookingById(@PathVariable Long id) {
-        return service.findById(id);
+        return service.getBookingById(id);
     }
 
+    // Create booking
     @PostMapping
-    @ResponseStatus(HttpStatus.CREATED)
-    public BusBooking createBooking(@Valid @RequestBody BookingRequest request) {
-        return service.create(request.toEntity());
+    public ResponseEntity<BusBooking> createBooking(
+            @Valid @RequestBody BusBooking booking) {
+
+        BusBooking savedBooking = service.createBooking(booking);
+
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(savedBooking);
     }
 
+    // Update booking
     @PutMapping("/{id}")
-    public BusBooking updateBooking(@PathVariable Long id,
-                                    @Valid @RequestBody BookingRequest request) {
-        return service.update(id, request.toEntity());
+    public BusBooking updateBooking(
+            @PathVariable Long id,
+            @Valid @RequestBody BusBooking booking) {
+
+        return service.updateBooking(id, booking);
     }
 
+    // Delete booking
     @DeleteMapping("/{id}")
-    @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void deleteBooking(@PathVariable Long id) {
-        service.delete(id);
+    public ResponseEntity<String> deleteBooking(
+            @PathVariable Long id) {
+
+        service.deleteBooking(id);
+
+        return ResponseEntity.ok("Booking cancelled successfully");
     }
 
-    @GetMapping("/reports/route")
-    public List<BusBooking> reportByRoute(
-            @RequestParam @NotBlank String source,
-            @RequestParam @NotBlank String dest) {
-        return service.findByRoute(source, dest);
+    // Search by route
+    @GetMapping("/route")
+    public List<BusBooking> getBookingsByRoute(
+            @RequestParam String source,
+            @RequestParam String dest) {
+
+        return service.getBookingsByRoute(source, dest);
     }
 
-    @GetMapping("/reports/date")
-    public List<BusBooking> reportByDate(
-            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate travelDate) {
-        return service.findByTravelDate(travelDate);
+    // Search by travel date
+    @GetMapping("/date")
+    public List<BusBooking> getBookingsByTravelDate(
+            @RequestParam LocalDate travelDate) {
+
+        return service.getBookingsByTravelDate(travelDate);
     }
 
-    @GetMapping("/reports/passenger")
-    public List<BusBooking> reportByPassenger(
-            @RequestParam @NotBlank String passengerName) {
-        return service.findByPassenger(passengerName);
+    // Search by passenger name
+    @GetMapping("/passenger")
+    public List<BusBooking> getBookingsByPassengerName(
+            @RequestParam String passengerName) {
+
+        return service.getBookingsByPassengerName(passengerName);
     }
 
-    public record BookingRequest(
-            @NotBlank @Size(max = 100) String passengerName,
-            @NotBlank @Size(max = 30) String busNumber,
-            @NotBlank @Size(max = 100) String source,
-            @NotBlank @Size(max = 100) String destination,
-            @NotNull @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate travelDate,
-            @NotNull @Min(1) @Max(50) Integer seatNumber,
-            @NotNull @DecimalMin("0.01") BigDecimal ticketFare) {
+    // Handle booking errors
+    @ExceptionHandler(IllegalArgumentException.class)
+    public ResponseEntity<String> handleBadRequest(
+            IllegalArgumentException exception) {
 
-        public BusBooking toEntity() {
-            BusBooking booking = new BusBooking();
-            booking.setPassengerName(passengerName.trim());
-            booking.setBusNumber(busNumber.trim());
-            booking.setSource(source.trim());
-            booking.setDestination(destination.trim());
-            booking.setTravelDate(travelDate);
-            booking.setSeatNumber(seatNumber);
-            booking.setTicketFare(ticketFare);
-            return booking;
-        }
+        return ResponseEntity.badRequest().body(exception.getMessage());
+    }
+
+    @ExceptionHandler(RuntimeException.class)
+    public ResponseEntity<String> handleNotFound(
+            RuntimeException exception) {
+
+        return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                .body(exception.getMessage());
     }
 }

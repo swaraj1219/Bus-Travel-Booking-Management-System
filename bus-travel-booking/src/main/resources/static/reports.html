@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<meta content="#101c35" name="theme-color"/>
+<title>Reports | RouteWise</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&amp;family=Manrope:wght@500;600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="/css/style.css" rel="stylesheet"/>
+</head>
+<body data-page="reports">
+<div class="app-shell">
+<aside class="sidebar">
+<a aria-label="RouteWise home" class="brand" href="/index.html"><span class="brand-mark">R</span><span>routewise<small>TRAVEL MANAGEMENT</small></span></a>
+<div class="side-label">WORKSPACE</div>
+<nav aria-label="Main navigation" class="side-nav"><a class="nav-link" href="/index.html">▦  Dashboard</a><a class="nav-link" href="/book.html">＋  Book Ticket</a><a class="nav-link" href="/bookings.html">▤  View Bookings</a><a class="nav-link" href="/manage.html">↻  Manage Bookings</a><a class="nav-link active" href="/reports.html">⌕  Reports</a></nav>
+<div class="sidebar-bottom"><div class="help-card"><span class="help-icon">✦</span><strong>Need a hand?</strong><p>Manage bookings and review your travel records from one place.</p></div></div>
+</aside>
+<main class="main-content" id="top">
+<header class="topbar"><div><div class="eyebrow">TRAVEL OPERATIONS / REPORTS</div><h1>Reports</h1><p class="subheading">Explore booking data by route, date or passenger</p></div><div class="topbar-right"><div class="date-chip" id="todayLabel">Today</div></div></header>
+
+
+
+<section class="panel reports-panel" id="reports">
+<div class="panel-heading"><div><div class="eyebrow">FIND A RECORD</div><h2>Booking reports</h2><p>Filter bookings by route, travel date or passenger.</p></div><span class="heading-icon">⌕</span></div>
+<div aria-live="polite" class="inline-message" hidden="" id="reportMessage" role="status"></div>
+<div class="report-grid">
+<div class="report-filter"><div class="filter-number">01</div><h3>Route report</h3><p>Find journeys between two cities.</p><div class="field-row"><div class="field autocomplete"><label for="reportSource">From</label><input autocomplete="off" id="reportSource" placeholder="Source city" type="text"/><div class="suggestions" id="reportSourceSuggestions" role="listbox"></div></div><div class="field autocomplete"><label for="reportDest">To</label><input autocomplete="off" id="reportDest" placeholder="Destination city" type="text"/><div class="suggestions" id="reportDestSuggestions" role="listbox"></div></div></div><button class="btn btn-filter" id="routeReport" type="button">Run route report →</button></div>
+<div class="report-filter"><div class="filter-number">02</div><h3>Date report</h3><p>See all bookings for a travel date.</p><div class="field"><label for="reportDate">Travel date</label><input id="reportDate" type="date"/></div><button class="btn btn-filter" id="dateReport" type="button">Run date report →</button></div>
+<div class="report-filter"><div class="filter-number">03</div><h3>Passenger report</h3><p>Search using a passenger’s name.</p><div class="field"><label for="reportPassenger">Passenger name</label><input id="reportPassenger" maxlength="100" placeholder="Enter passenger name" type="text"/></div><button class="btn btn-filter" id="passengerReport" type="button">Run passenger report →</button></div>
+</div>
+</section><section class="panel records-panel" id="booking-records">
+<div class="panel-heading records-heading"><div><div class="eyebrow">YOUR TRAVEL DATA</div><h2>Report results</h2><p>Results of your selected report.</p></div><button class="btn btn-outline" id="showAll" type="button">Reset results</button></div>
+<div aria-live="polite" class="inline-message" hidden="" id="tableMessage" role="status"></div>
+<div class="table-toolbar"><div class="search-box"><span>⌕</span><input aria-label="Search visible booking records" id="quickSearch" placeholder="Search visible records…" type="search"/></div><span class="record-count" id="resultCount">Loading…</span></div>
+<div class="table-wrap"><table><thead><tr><th>BOOKING</th><th>PASSENGER</th><th>JOURNEY</th><th>DATE</th><th>SEAT</th><th>FARE</th></tr></thead><tbody id="bookingTable"><tr><td class="empty-state" colspan="7">Loading booking records…</td></tr></tbody></table></div>
+<div class="table-footer"><span>Reservation records</span><span class="live-indicator">Saved records</span></div>
+</section><footer class="footer"><span>© <span id="yearLabel"></span> RouteWise Travel Management</span><span>Simple journeys. Better organised.</span></footer>
+</main>
+</div>
+
+<script defer="" src="/js/app.js"></script>
+</body>
+</html>

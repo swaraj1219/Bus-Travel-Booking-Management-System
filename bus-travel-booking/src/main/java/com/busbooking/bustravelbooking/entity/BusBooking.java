@@ -1,73 +1,115 @@
+
 package com.busbooking.bustravelbooking.entity;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
 
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
-import jakarta.persistence.Table;
-import jakarta.persistence.UniqueConstraint;
+import jakarta.persistence.*;
+import jakarta.validation.constraints.*;
 
 @Entity
-@Table(name = "bus_bookings", uniqueConstraints = {
-    @UniqueConstraint(name = "uk_bus_date_seat",
-        columnNames = {"bus_number", "travel_date", "seat_number"})
-})
+@Table(name = "bus_bookings",
+    uniqueConstraints = {
+        @UniqueConstraint(
+            columnNames = {"bus_number", "travel_date", "seat_number"}
+        )
+    }
+)
 public class BusBooking {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column(name = "booking_id")
     private Long bookingId;
 
-    @Column(name = "passenger_name", nullable = false, length = 100)
+    @NotBlank(message = "Passenger name is required")
     private String passengerName;
 
-    @Column(name = "bus_number", nullable = false, length = 30)
+    @NotBlank(message = "Bus number is required")
     private String busNumber;
 
-    @Column(nullable = false, length = 100)
+    @NotBlank(message = "Source is required")
     private String source;
 
-    @Column(nullable = false, length = 100)
+    @NotBlank(message = "Destination is required")
     private String destination;
 
-    @Column(name = "travel_date", nullable = false)
+    @NotNull(message = "Travel date is required")
+    @FutureOrPresent(message = "Travel date cannot be in the past")
     private LocalDate travelDate;
 
-    @Column(name = "seat_number", nullable = false)
+    @NotNull(message = "Seat number is required")
+    @Min(1)
+    @Max(50)
     private Integer seatNumber;
 
-    @Column(name = "ticket_fare", nullable = false, precision = 10, scale = 2)
+    @NotNull(message = "Ticket fare is required")
+    @DecimalMin(value = "0.01")
     private BigDecimal ticketFare;
 
     public BusBooking() {
     }
 
-    public Long getBookingId() { return bookingId; }
-    public void setBookingId(Long bookingId) { this.bookingId = bookingId; }
+    public Long getBookingId() {
+        return bookingId;
+    }
 
-    public String getPassengerName() { return passengerName; }
-    public void setPassengerName(String passengerName) { this.passengerName = passengerName; }
+    public void setBookingId(Long bookingId) {
+        this.bookingId = bookingId;
+    }
 
-    public String getBusNumber() { return busNumber; }
-    public void setBusNumber(String busNumber) { this.busNumber = busNumber; }
+    public String getPassengerName() {
+        return passengerName;
+    }
 
-    public String getSource() { return source; }
-    public void setSource(String source) { this.source = source; }
+    public void setPassengerName(String passengerName) {
+        this.passengerName = passengerName;
+    }
 
-    public String getDestination() { return destination; }
-    public void setDestination(String destination) { this.destination = destination; }
+    public String getBusNumber() {
+        return busNumber;
+    }
 
-    public LocalDate getTravelDate() { return travelDate; }
-    public void setTravelDate(LocalDate travelDate) { this.travelDate = travelDate; }
+    public void setBusNumber(String busNumber) {
+        this.busNumber = busNumber;
+    }
 
-    public Integer getSeatNumber() { return seatNumber; }
-    public void setSeatNumber(Integer seatNumber) { this.seatNumber = seatNumber; }
+    public String getSource() {
+        return source;
+    }
 
-    public BigDecimal getTicketFare() { return ticketFare; }
-    public void setTicketFare(BigDecimal ticketFare) { this.ticketFare = ticketFare; }
+    public void setSource(String source) {
+        this.source = source;
+    }
+
+    public String getDestination() {
+        return destination;
+    }
+
+    public void setDestination(String destination) {
+        this.destination = destination;
+    }
+
+    public LocalDate getTravelDate() {
+        return travelDate;
+    }
+
+    public void setTravelDate(LocalDate travelDate) {
+        this.travelDate = travelDate;
+    }
+
+    public Integer getSeatNumber() {
+        return seatNumber;
+    }
+
+    public void setSeatNumber(Integer seatNumber) {
+        this.seatNumber = seatNumber;
+    }
+
+    public BigDecimal getTicketFare() {
+        return ticketFare;
+    }
+
+    public void setTicketFare(BigDecimal ticketFare) {
+        this.ticketFare = ticketFare;
+    }
 }

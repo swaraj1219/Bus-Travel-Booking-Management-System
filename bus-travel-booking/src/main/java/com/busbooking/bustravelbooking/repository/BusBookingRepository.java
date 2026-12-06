@@ -1,24 +1,29 @@
+
 package com.busbooking.bustravelbooking.repository;
 
 import java.time.LocalDate;
 import java.util.List;
 
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.stereotype.Repository;
 
 import com.busbooking.bustravelbooking.entity.BusBooking;
 
+@Repository
 public interface BusBookingRepository extends JpaRepository<BusBooking, Long> {
-    boolean existsByBusNumberIgnoreCaseAndTravelDateAndSeatNumber(
-            String busNumber, LocalDate travelDate, Integer seatNumber);
 
-    boolean existsByBusNumberIgnoreCaseAndTravelDateAndSeatNumberAndBookingIdNot(
-            String busNumber, LocalDate travelDate, Integer seatNumber, Long bookingId);
+    List<BusBooking> findBySourceIgnoreCaseAndDestinationIgnoreCase(
+        String source, String destination);
 
-    List<BusBooking> findBySourceIgnoreCaseAndDestinationIgnoreCaseOrderByTravelDateAsc(
-            String source, String destination);
+    List<BusBooking> findByTravelDate(LocalDate travelDate);
 
-    List<BusBooking> findByTravelDateOrderByBookingIdDesc(LocalDate travelDate);
+    List<BusBooking> findByPassengerNameContainingIgnoreCase(
+        String passengerName);
+    List<BusBooking> findByBusNumberAndTravelDate(
+            String busNumber,
+            LocalDate travelDate
+    );
 
-    List<BusBooking> findByPassengerNameContainingIgnoreCaseOrderByBookingIdDesc(
-            String passengerName);
+    boolean existsByBusNumberAndTravelDateAndSeatNumber(
+        String busNumber, LocalDate travelDate, Integer seatNumber);
 }

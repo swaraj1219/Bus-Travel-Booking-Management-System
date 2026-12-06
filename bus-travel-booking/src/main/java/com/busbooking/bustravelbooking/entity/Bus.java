@@ -2,7 +2,6 @@
 package com.busbooking.bustravelbooking.entity;
 
 import java.math.BigDecimal;
-import java.time.LocalDate;
 import java.time.LocalTime;
 
 import jakarta.persistence.*;
@@ -11,7 +10,7 @@ import jakarta.validation.constraints.*;
 @Entity
 @Table(name = "buses",
     uniqueConstraints = {
-        @UniqueConstraint(columnNames = {"bus_number", "travel_date"})
+        @UniqueConstraint(name = "uk_bus_number", columnNames = {"bus_number"})
     }
 )
 public class Bus {
@@ -33,8 +32,6 @@ public class Bus {
     @NotBlank
     private String destination;
 
-    @NotNull
-    private LocalDate travelDate;
 
     @NotNull
     private LocalTime departureTime;
@@ -100,13 +97,6 @@ public class Bus {
         this.destination = destination;
     }
 
-    public LocalDate getTravelDate() {
-        return travelDate;
-    }
-
-    public void setTravelDate(LocalDate travelDate) {
-        this.travelDate = travelDate;
-    }
 
     public LocalTime getDepartureTime() {
         return departureTime;

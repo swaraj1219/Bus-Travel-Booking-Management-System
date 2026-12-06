@@ -1,958 +1,316 @@
+'use strict';
 
-// =====================================================
-// BUS TRAVEL BOOKING MANAGEMENT SYSTEM
-// Complete Dashboard JavaScript
-// =====================================================
+const API = '/api/v1/bus-bookings';
+const page = document.body.dataset.page;
+const form = document.getElementById('bookingForm');
+const tableBody = document.getElementById('bookingTable');
+let knownLocations = [];
+let currentBookings = [];
+let pendingDeleteId = null;
 
-const API_URL = "/api/v1/bus-bookings";
+const $ = id => document.getElementById(id);
+const todayISO = () => {
+  const now = new Date();
+  return `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}`;
+};
 
-let currentBus = null;
-let selectedSeatNumber = null;
-let originalFare = 0;
-let discountedFareValue = 0;
-
-
-// =====================================================
-// COMMON HELPER FUNCTIONS
-// =====================================================
-
-function getElement(id) {
-    return document.getElementById(id);
+function showMessage(targetId, message, type = 'success') {
+  const box = $(targetId);
+  box.textContent = message;
+  box.className = `inline-message ${type}`;
+  box.hidden = false;
+}
+function clearMessage(targetId) {
+  const box = $(targetId);
+  box.hidden = true;
+  box.textContent = '';
 }
 
-function getValue(id) {
-    const element = getElement(id);
-    return element ? element.value.trim() : "";
+async function apiRequest(url, options = {}) {
+  const response = await fetch(url, {
+    ...options,
+    headers: { 'Content-Type': 'application/json', ...(options.headers || {}) }
+  });
+  const raw = await response.text();
+  let data; try { data = JSON.parse(raw); } catch (_) { data = raw; }
+  if (!response.ok) throw new Error(typeof data === 'string' ? data || `Request failed (${response.status})` : data?.message || data?.detail || data?.error || `Request failed (${response.status})`);
+  return raw ? data : null;
 }
 
-function escapeHtml(value) {
-    return String(value ?? "").replace(/[&<>"']/g, character => ({
-        "&": "&amp;",
-        "<": "&lt;",
-        ">": "&gt;",
-        '"': "&quot;",
-        "'": "&#039;"
-    })[character]);
+function formatMoney(value) {
+  return new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 2 }).format(Number(value || 0));
+}
+function safeText(value) { return value == null ? '' : String(value); }
+
+function updateStats(bookings) {
+  $('totalBookings').textContent = bookings.length;
+  $('upcomingBookings').textContent = bookings.filter(b => b.travelDate >= todayISO()).length;
+  $('uniquePassengers').textContent = new Set(bookings.map(b => (b.passengerName || '').trim().toLowerCase()).filter(Boolean)).size;
+  $('totalRevenue').textContent = formatMoney(bookings.reduce((sum, b) => sum + Number(b.ticketFare || 0), 0));
 }
 
-function showMessage(id, message, type = "success") {
-    const element = getElement(id);
-
-    if (!element) return;
-
-    element.className = type === "error"
-        ? "text-danger mt-3"
-        : "text-success mt-3";
-
-    element.textContent = message;
+function makeCell(row, value, className = '') {
+  const cell = row.insertCell();
+  cell.textContent = safeText(value);
+  if (className) cell.className = className;
+  return cell;
 }
 
-async function apiFetch(url, options = {}) {
-    const response = await fetch(url, {
-        ...options,
-        headers: {
-            ...(options.body ? { "Content-Type": "application/json" } : {}),
-            ...(options.headers || {})
-        }
-    });
-
-    if (!response.ok) {
-        const message = await response.text();
-        throw new Error(message || `Request failed: ${response.status}`);
-    }
-
-    if (response.status === 204) return null;
-
-    const text = await response.text();
-
-    return text ? JSON.parse(text) : null;
+function renderBookings(bookings) {
+  currentBookings = Array.isArray(bookings) ? bookings : [];
+  if ($('totalBookings')) updateStats(currentBookings);
+  applyQuickSearch();
 }
 
-function updatePaymentAmount() {
-    const fare = discountedFareValue > 0
-        ? discountedFareValue
-        : Number(getValue("ticketFare") || 0);
-
-    const paymentAmount = getElement("paymentAmount");
-
-    if (paymentAmount) {
-        paymentAmount.value = fare;
-    }
+function renderRows(bookings) {
+  tableBody.replaceChildren();
+  $('resultCount').textContent = `${bookings.length} record${bookings.length === 1 ? '' : 's'}`;
+  if (!bookings.length) {
+    const row = tableBody.insertRow();
+    const cell = row.insertCell();
+    cell.colSpan = page === "manage" ? 7 : 6;
+    cell.className = 'empty-state';
+    cell.textContent = 'No booking records match this view.';
+    return;
+  }
+  bookings.forEach(booking => {
+    const row = tableBody.insertRow();
+    makeCell(row, `#${booking.bookingId}`, 'booking-id');
+    makeCell(row, booking.passengerName, 'passenger-cell');
+    makeCell(row, `${booking.source} → ${booking.destination}`, 'route-cell');
+    makeCell(row, booking.travelDate, 'date-cell');
+    makeCell(row, booking.seatNumber);
+    makeCell(row, formatMoney(booking.ticketFare), 'fare-cell');
+    if (page !== "manage") return;
+    const actions = row.insertCell();
+    actions.className = 'action-cell';
+    const edit = document.createElement('button');
+    edit.type = 'button'; edit.className = 'mini-btn edit-btn'; edit.textContent = 'Edit';
+    edit.addEventListener('click', () => location.href = `/edit.html?id=${encodeURIComponent(booking.bookingId)}`);
+    const cancel = document.createElement('button');
+    cancel.type = 'button'; cancel.className = 'mini-btn delete-btn'; cancel.textContent = 'Cancel';
+    cancel.addEventListener('click', () => askCancel(booking));
+    actions.append(edit, cancel);
+  });
 }
 
-
-// =====================================================
-// DASHBOARD NAVIGATION
-// =====================================================
-
-function navigateToPage(pageId) {
-    if (typeof window.showPage === "function") {
-        window.showPage(pageId);
-    }
+function applyQuickSearch() {
+  const query = $('quickSearch').value.trim().toLowerCase();
+  const filtered = !query ? currentBookings : currentBookings.filter(b =>
+    [b.bookingId, b.passengerName, b.busNumber, b.source, b.destination, b.travelDate, b.seatNumber]
+      .some(value => safeText(value).toLowerCase().includes(query))
+  );
+  renderRows(filtered);
 }
 
-
-// =====================================================
-// BOOKING MANAGEMENT
-// =====================================================
-
-async function loadBookings() {
-    const table = getElement("bookingTable");
-
-    if (!table) return;
-
-    table.innerHTML = `
-        <tr>
-            <td colspan="9" class="text-center">Loading bookings...</td>
-        </tr>
-    `;
-
-    try {
-        const bookings = await apiFetch(API_URL);
-
-        table.innerHTML = "";
-
-        if (!Array.isArray(bookings) || bookings.length === 0) {
-            table.innerHTML = `
-                <tr>
-                    <td colspan="9" class="text-center">
-                        No bookings found.
-                    </td>
-                </tr>
-            `;
-            return;
-        }
-
-        bookings.forEach(booking => {
-            const id = booking.bookingId ?? booking.id;
-
-            const row = document.createElement("tr");
-
-            row.innerHTML = `
-                <td>${escapeHtml(id)}</td>
-                <td>${escapeHtml(booking.passengerName)}</td>
-                <td>${escapeHtml(booking.busNumber)}</td>
-                <td>${escapeHtml(booking.source)}</td>
-                <td>${escapeHtml(booking.destination)}</td>
-                <td>${escapeHtml(booking.travelDate)}</td>
-                <td>${escapeHtml(booking.seatNumber)}</td>
-                <td>₹${escapeHtml(booking.ticketFare)}</td>
-                <td>
-                    <button type="button"
-                        class="btn btn-sm btn-warning me-1"
-                        onclick="editBooking(${Number(id)})">
-                        Edit
-                    </button>
-
-                    <button type="button"
-                        class="btn btn-sm btn-danger"
-                        onclick="deleteBooking(${Number(id)})">
-                        Delete
-                    </button>
-                </td>
-            `;
-
-            table.appendChild(row);
-        });
-
-    } catch (error) {
-        console.error("Booking loading error:", error);
-
-        table.innerHTML = `
-            <tr>
-                <td colspan="9" class="text-danger text-center">
-                    Unable to load bookings.
-                </td>
-            </tr>
-        `;
-    }
+async function loadBookings(url = API, message = '') {
+  clearMessage('tableMessage');
+  try {
+    const bookings = await apiRequest(url);
+    renderBookings(bookings);
+    if (message) showMessage('tableMessage', message, 'success');
+  } catch (error) {
+    showMessage('tableMessage', error.message || 'Unable to load booking records.', 'error');
+    tableBody.replaceChildren();
+    const row = tableBody.insertRow();
+    const cell = row.insertCell(); cell.colSpan = page === "manage" ? 7 : 6; cell.className = 'empty-state'; cell.textContent = 'Could not load records. Check the server connection.';
+    $('resultCount').textContent = 'Unavailable';
+  }
 }
 
-
-// SAVE OR UPDATE BOOKING
-
-const bookingForm = getElement("bookingForm");
-
-if (bookingForm) {
-    bookingForm.addEventListener("submit", async function(event) {
-        event.preventDefault();
-
-        const bookingId = getValue("bookingId");
-
-        const booking = {
-            passengerName: getValue("passengerName"),
-            busNumber: getValue("busNumber"),
-            source: getValue("source"),
-            destination: getValue("destination"),
-            travelDate: getValue("travelDate"),
-            seatNumber: getValue("seatNumber"),
-            ticketFare: Number(getValue("ticketFare"))
-        };
-
-        try {
-            const url = bookingId
-                ? `${API_URL}/${bookingId}`
-                : API_URL;
-
-            await apiFetch(url, {
-                method: bookingId ? "PUT" : "POST",
-                body: JSON.stringify(booking)
-            });
-
-            alert(bookingId
-                ? "Booking updated successfully!"
-                : "Booking saved successfully!");
-
-            bookingForm.reset();
-
-            const idField = getElement("bookingId");
-            if (idField) idField.value = "";
-
-            originalFare = 0;
-            discountedFareValue = 0;
-
-            updatePaymentAmount();
-
-            await loadBookings();
-
-        } catch (error) {
-            console.error("Booking save error:", error);
-            alert("Unable to save booking: " + error.message);
-        }
-    });
+function getFormData() {
+  return {
+    passengerName: $('passengerName').value.trim(),
+    busNumber: $('busNumber').value.trim(),
+    source: $('source').value.trim(),
+    destination: $('destination').value.trim(),
+    travelDate: $('travelDate').value,
+    seatNumber: Number($('seatNumber').value),
+    ticketFare: Number($('ticketFare').value)
+  };
 }
 
-
-// EDIT BOOKING
-
-async function editBooking(id) {
-    try {
-        const booking = await apiFetch(`${API_URL}/${id}`);
-
-        const fields = {
-            bookingId: booking.bookingId ?? booking.id,
-            passengerName: booking.passengerName,
-            busNumber: booking.busNumber,
-            source: booking.source,
-            destination: booking.destination,
-            travelDate: booking.travelDate,
-            seatNumber: booking.seatNumber,
-            ticketFare: booking.ticketFare
-        };
-
-        Object.entries(fields).forEach(([key, value]) => {
-            const element = getElement(key);
-            if (element) element.value = value ?? "";
-        });
-
-        originalFare = Number(booking.ticketFare || 0);
-        discountedFareValue = 0;
-
-        updatePaymentAmount();
-        navigateToPage("bookings");
-
-    } catch (error) {
-        console.error("Edit booking error:", error);
-        alert("Unable to load booking details: " + error.message);
-    }
+function validateBooking(booking) {
+  const namePattern = /^[A-Za-z ]+$/;
+  const locationPattern = /^[A-Za-z ]+$/;
+  if (!booking.busNumber) return 'Enter a bus number.';
+  if (!booking.passengerName.trim() || !namePattern.test(booking.passengerName)) return 'Passenger name must contain English letters and spaces only.';
+  if (!booking.source.trim() || !booking.destination.trim() || !locationPattern.test(booking.source) || !locationPattern.test(booking.destination)) return 'Source and destination must contain English letters and spaces only.';
+  if (booking.source.toLowerCase() === booking.destination.toLowerCase()) return 'Source and destination must be different.';
+  if (!booking.travelDate || booking.travelDate < todayISO()) return 'Travel date must be today or a future date.';
+  if (!Number.isInteger(booking.seatNumber) || booking.seatNumber < 1 || booking.seatNumber > 50) return 'Seat number must be between 1 and 50.';
+  if (!Number.isFinite(booking.ticketFare) || booking.ticketFare < 0.01) return 'Ticket fare must be greater than zero.';
+  return '';
 }
 
-
-// DELETE BOOKING
-
-async function deleteBooking(id) {
-    if (!confirm("Are you sure you want to delete this booking?")) {
-        return;
-    }
-
-    try {
-        await apiFetch(`${API_URL}/${id}`, {
-            method: "DELETE"
-        });
-
-        alert("Booking deleted successfully!");
-
-        await loadBookings();
-
-    } catch (error) {
-        console.error("Delete booking error:", error);
-        alert("Unable to delete booking: " + error.message);
-    }
-}
-
-
-// FARE INPUT
-
-const ticketFareInput = getElement("ticketFare");
-
-if (ticketFareInput) {
-    ticketFareInput.addEventListener("input", function() {
-        originalFare = Number(this.value || 0);
-        discountedFareValue = 0;
-
-        const discountedInput = getElement("discountedFare");
-        if (discountedInput) discountedInput.value = "";
-
-        updatePaymentAmount();
-    });
-}
-
-
-// =====================================================
-// BUS SEARCH
-// =====================================================
-
-const busSearchForm = getElement("busSearchForm");
-
-if (busSearchForm) {
-    busSearchForm.addEventListener("submit", async function(event) {
-        event.preventDefault();
-
-        const source = getValue("busSource");
-        const destination = getValue("busDestination");
-        const travelDate = getValue("busTravelDate");
-
-        const results = getElement("busSearchResults");
-
-        if (!results) {
-            console.error("HTML element busSearchResults is missing.");
-            return;
-        }
-
-        if (!source || !destination || !travelDate) {
-            results.innerHTML = `
-                <p class="text-danger">
-                    Please enter source, destination and travel date.
-                </p>
-            `;
-            return;
-        }
-
-        if (source.toLowerCase() === destination.toLowerCase()) {
-            results.innerHTML = `
-                <p class="text-danger">
-                    Source and destination cannot be the same.
-                </p>
-            `;
-            return;
-        }
-
-        results.innerHTML = "<p>Searching for buses...</p>";
-
-        try {
-            const url =
-                `/api/v1/buses/search?source=${encodeURIComponent(source)}` +
-                `&destination=${encodeURIComponent(destination)}` +
-                `&travelDate=${encodeURIComponent(travelDate)}`;
-
-            const buses = await apiFetch(url);
-
-            results.innerHTML = "";
-
-            if (!Array.isArray(buses) || buses.length === 0) {
-                results.innerHTML = `
-                    <p class="text-danger">
-                        No buses found for this journey.
-                    </p>
-                `;
-                return;
-            }
-
-            buses.forEach(bus => {
-                const card = document.createElement("div");
-
-                card.className = "bus-result-card content-card";
-
-                card.innerHTML = `
-                    <div class="row align-items-center">
-                        <div class="col-md-8">
-                            <h5>${escapeHtml(bus.busName || bus.busNumber || "Bus")}</h5>
-
-                            <p><strong>Bus Number:</strong>
-                                ${escapeHtml(bus.busNumber)}</p>
-
-                            <p><strong>Route:</strong>
-                                ${escapeHtml(bus.source)} →
-                                ${escapeHtml(bus.destination)}</p>
-
-                            <p><strong>Departure:</strong>
-                                ${escapeHtml(bus.departureTime)}</p>
-
-                            <p><strong>Arrival:</strong>
-                                ${escapeHtml(bus.arrivalTime)}</p>
-
-                            <p><strong>Bus Type:</strong>
-                                ${escapeHtml(bus.busType)}</p>
-
-                            <p><strong>Available Seats:</strong>
-                                ${escapeHtml(bus.availableSeats)}</p>
-                        </div>
-
-                        <div class="col-md-4 text-md-end">
-                            <h4 class="text-success">
-                                ₹${escapeHtml(bus.fare)}
-                            </h4>
-
-                            <button type="button"
-                                class="btn btn-primary select-seat-button">
-                                Select Seats
-                            </button>
-                        </div>
-                    </div>
-                `;
-
-                const button = card.querySelector(".select-seat-button");
-
-                if (button) {
-                    button.addEventListener("click", function() {
-                        selectBus(bus);
-                    });
-                }
-
-                results.appendChild(card);
-            });
-
-        } catch (error) {
-            console.error("Bus search error:", error);
-
-            results.innerHTML = `
-                <p class="text-danger">
-                    Unable to search buses. ${escapeHtml(error.message)}
-                </p>
-            `;
-        }
-    });
-}
-
-
-// =====================================================
-// SELECT BUS
-// =====================================================
-
-function selectBus(bus) {
-    currentBus = bus;
-    selectedSeatNumber = null;
-
-    const selectedSeat = getElement("selectedSeat");
-    if (selectedSeat) selectedSeat.value = "";
-
-    navigateToPage("seats");
-
-    loadSeats(bus);
-}
-
-
-// =====================================================
-// SEAT SELECTION
-// =====================================================
-
-async function loadSeats(bus) {
-    const seatContainer = getElement("seatSelection");
-
-    if (!seatContainer) return;
-
-    seatContainer.innerHTML = "<p>Loading seats...</p>";
-
-    if (!bus.busId) {
-        seatContainer.innerHTML = `
-            <p class="text-danger">
-                Bus ID is missing. Cannot load seats.
-            </p>
-        `;
-        return;
-    }
-
-    try {
-        const seats = await apiFetch(
-            `/api/v1/buses/${encodeURIComponent(bus.busId)}/seats`
-        );
-
-        seatContainer.innerHTML = "";
-
-        if (!Array.isArray(seats) || seats.length === 0) {
-            seatContainer.innerHTML = "<p>No seats available.</p>";
-            return;
-        }
-
-        seats.forEach(seat => {
-            const button = document.createElement("button");
-
-            button.type = "button";
-            button.textContent = seat.seatNumber;
-
-            const booked = String(seat.status).toUpperCase() === "BOOKED";
-
-            button.className = booked
-                ? "seat booked"
-                : "seat available";
-
-            button.disabled = booked;
-            button.title = booked ? "Booked" : "Available";
-
-            if (!booked) {
-                button.addEventListener("click", function() {
-                    selectSeat(seat, button);
-                });
-            }
-
-            seatContainer.appendChild(button);
-        });
-
-    } catch (error) {
-        console.error("Seat loading error:", error);
-
-        seatContainer.innerHTML = `
-            <p class="text-danger">
-                Unable to load seats: ${escapeHtml(error.message)}
-            </p>
-        `;
-    }
-}
-
-
-// SELECT SEAT
-
-function selectSeat(seat, selectedButton) {
-    selectedSeatNumber = seat.seatNumber;
-
-    const selectedSeat = getElement("selectedSeat");
-
-    if (selectedSeat) {
-        selectedSeat.value = selectedSeatNumber;
-    }
-
-    document.querySelectorAll(
-        "#seatSelection .seat.available, #seatSelection .seat.selected"
-    ).forEach(button => {
-        button.classList.remove("selected");
-        button.classList.add("available");
-    });
-
-    selectedButton.classList.remove("available");
-    selectedButton.classList.add("selected");
-
-    if (currentBus) {
-        const values = {
-            busNumber: currentBus.busNumber,
-            source: currentBus.source,
-            destination: currentBus.destination,
-            travelDate: currentBus.travelDate || getValue("busTravelDate"),
-            seatNumber: selectedSeatNumber,
-            ticketFare: currentBus.fare
-        };
-
-        Object.entries(values).forEach(([id, value]) => {
-            const element = getElement(id);
-            if (element) element.value = value ?? "";
-        });
-
-        originalFare = Number(currentBus.fare || 0);
-        discountedFareValue = 0;
-
-        updatePaymentAmount();
-    }
-
-    alert("Seat " + selectedSeatNumber + " selected successfully!");
-
-    navigateToPage("bookings");
-}
-
-
-// =====================================================
-// FARE COMPARISON
-// =====================================================
-
-async function compareFare(endpoint) {
-    const source = getValue("fareSource") || getValue("busSource");
-    const destination =
-        getValue("fareDestination") || getValue("busDestination");
-
-    const travelDate =
-        getValue("fareTravelDate") || getValue("busTravelDate");
-
-    const results = getElement("fareComparisonResults");
-
-    if (!results) return;
-
-    if (!source || !destination || !travelDate) {
-        results.innerHTML = `
-            <p class="text-danger">
-                Please enter source, destination and travel date.
-            </p>
-        `;
-        return;
-    }
-
-    results.innerHTML = "<p>Comparing fares...</p>";
-
-    try {
-        const url =
-            `/api/v1/buses/${endpoint}?source=${encodeURIComponent(source)}` +
-            `&destination=${encodeURIComponent(destination)}` +
-            `&travelDate=${encodeURIComponent(travelDate)}`;
-
-        const bus = await apiFetch(url);
-
-        if (!bus || Object.keys(bus).length === 0) {
-            results.innerHTML = "<p>No bus found.</p>";
-            return;
-        }
-
-        results.innerHTML = `
-            <div class="fare-comparison-card">
-                <h5>${escapeHtml(bus.busName || bus.busNumber || "Bus")}</h5>
-
-                <p><strong>Bus Number:</strong>
-                    ${escapeHtml(bus.busNumber)}</p>
-
-                <p><strong>Route:</strong>
-                    ${escapeHtml(bus.source)} →
-                    ${escapeHtml(bus.destination)}</p>
-
-                <p><strong>Travel Date:</strong>
-                    ${escapeHtml(bus.travelDate)}</p>
-
-                <h4 class="text-success">
-                    Fare: ₹${escapeHtml(bus.fare)}
-                </h4>
-            </div>
-        `;
-
-    } catch (error) {
-        console.error("Fare comparison error:", error);
-
-        results.innerHTML = `
-            <p class="text-danger">
-                Unable to compare fares: ${escapeHtml(error.message)}
-            </p>
-        `;
-    }
-}
-
-
-const cheapestBtn = getElement("cheapestBtn");
-
-if (cheapestBtn) {
-    cheapestBtn.addEventListener("click", function() {
-        compareFare("cheapest");
-    });
-}
-
-const highestPriceBtn = getElement("highestPriceBtn");
-
-if (highestPriceBtn) {
-    highestPriceBtn.addEventListener("click", function() {
-        compareFare("highest-price");
-    });
-}
-
-
-// =====================================================
-// COUPON APPLICATION
-// =====================================================
-
-const applyCouponBtn = getElement("applyCouponBtn");
-
-if (applyCouponBtn) {
-    applyCouponBtn.addEventListener("click", async function() {
-        const couponCode = getValue("couponCode");
-
-        const fare = Number(
-            getValue("ticketFare") || originalFare || 0
-        );
-
-        if (!couponCode) {
-            showMessage("couponMessage", "Please enter a coupon code.", "error");
-            return;
-        }
-
-        if (fare <= 0) {
-            showMessage(
-                "couponMessage",
-                "Please select a bus or enter a valid fare first.",
-                "error"
-            );
-            return;
-        }
-
-        try {
-            const url =
-                `/api/v1/coupons/apply?couponCode=${encodeURIComponent(couponCode)}` +
-                `&fare=${encodeURIComponent(fare)}`;
-
-            const result = await apiFetch(url);
-
-            const finalFare = typeof result === "number"
-                ? result
-                : Number(
-                    result?.discountedFare ??
-                    result?.finalFare ??
-                    result?.finalAmount ??
-                    result?.newFare
-                );
-
-            if (!Number.isFinite(finalFare)) {
-                throw new Error("Unexpected coupon response.");
-            }
-
-            discountedFareValue = finalFare;
-
-            const discountedInput = getElement("discountedFare");
-
-            if (discountedInput) {
-                discountedInput.value = finalFare;
-            }
-
-            updatePaymentAmount();
-
-            showMessage(
-                "couponMessage",
-                "Coupon applied successfully! Discounted fare: ₹" + finalFare
-            );
-
-        } catch (error) {
-            console.error("Coupon error:", error);
-
-            showMessage(
-                "couponMessage",
-                "Unable to apply coupon: " + error.message,
-                "error"
-            );
-        }
-    });
-}
-
-
-// =====================================================
-// PAYMENT
-// =====================================================
-
-const paymentMethod = getElement("paymentMethod");
-
-if (paymentMethod) {
-    paymentMethod.addEventListener("change", function() {
-        const detailsSection = getElement("paymentDetailsSection");
-
-        if (detailsSection) {
-            detailsSection.style.display =
-                this.value ? "block" : "none";
-        }
-    });
-}
-
-const payNowBtn = getElement("payNowBtn");
-
-if (payNowBtn) {
-    payNowBtn.addEventListener("click", function() {
-        const amount = Number(getValue("paymentAmount"));
-        const method = getValue("paymentMethod");
-        const details = getValue("paymentDetails");
-
-        if (amount <= 0) {
-            showMessage(
-                "paymentMessage",
-                "Please select a bus or enter a valid fare first.",
-                "error"
-            );
-            return;
-        }
-
-        if (!method) {
-            showMessage(
-                "paymentMessage",
-                "Please select a payment method.",
-                "error"
-            );
-            return;
-        }
-
-        if (!details) {
-            showMessage(
-                "paymentMessage",
-                "Please enter the demo payment details.",
-                "error"
-            );
-            return;
-        }
-
-        showMessage(
-            "paymentMessage",
-            "Demo payment successful! Amount: ₹" + amount +
-            ". No real money has been charged."
-        );
-    });
-}
-
-
-// =====================================================
-// BOOKING REPORTS
-// =====================================================
-
-async function loadReport(endpoint, parameters) {
-    const results = getElement("reportResults");
-
-    if (!results) return;
-
-    results.innerHTML = "<p>Loading report...</p>";
-
-    try {
-        const query = new URLSearchParams(parameters).toString();
-
-        const data = await apiFetch(`${API_URL}/${endpoint}?${query}`);
-
-        results.innerHTML = "";
-
-        const bookings = Array.isArray(data) ? data : [data];
-
-        if (bookings.length === 0 || !bookings[0]) {
-            results.innerHTML = "<p>No report records found.</p>";
-            return;
-        }
-
-        const table = document.createElement("table");
-        table.className = "table table-bordered table-hover";
-
-        table.innerHTML = `
-            <thead>
-                <tr>
-                    <th>Booking ID</th>
-                    <th>Passenger</th>
-                    <th>Bus Number</th>
-                    <th>Source</th>
-                    <th>Destination</th>
-                    <th>Travel Date</th>
-                    <th>Seat</th>
-                    <th>Fare</th>
-                </tr>
-            </thead>
-            <tbody></tbody>
-        `;
-
-        const tbody = table.querySelector("tbody");
-
-        bookings.forEach(booking => {
-            const row = document.createElement("tr");
-
-            row.innerHTML = `
-                <td>${escapeHtml(booking.bookingId ?? booking.id)}</td>
-                <td>${escapeHtml(booking.passengerName)}</td>
-                <td>${escapeHtml(booking.busNumber)}</td>
-                <td>${escapeHtml(booking.source)}</td>
-                <td>${escapeHtml(booking.destination)}</td>
-                <td>${escapeHtml(booking.travelDate)}</td>
-                <td>${escapeHtml(booking.seatNumber)}</td>
-                <td>₹${escapeHtml(booking.ticketFare)}</td>
-            `;
-
-            tbody.appendChild(row);
-        });
-
-        results.appendChild(table);
-
-        showMessage("reportMessage", "Report loaded successfully.");
-
-    } catch (error) {
-        console.error("Report error:", error);
-
-        results.innerHTML = `
-            <p class="text-danger">
-                Unable to load report: ${escapeHtml(error.message)}
-            </p>
-        `;
-    }
-}
-
-
-// ROUTE REPORT
-
-const routeReportBtn = getElement("routeReportBtn");
-
-if (routeReportBtn) {
-    routeReportBtn.addEventListener("click", function() {
-        const source = getValue("reportSource");
-        const destination = getValue("reportDestination");
-
-        if (!source || !destination) {
-            showMessage(
-                "reportMessage",
-                "Please enter source and destination.",
-                "error"
-            );
-            return;
-        }
-
-        loadReport("route", {
-            source: source,
-            dest: destination
-        });
-    });
-}
-
-
-// DATE REPORT
-
-const dateReportBtn = getElement("dateReportBtn");
-
-if (dateReportBtn) {
-    dateReportBtn.addEventListener("click", function() {
-        const travelDate = getValue("reportTravelDate");
-
-        if (!travelDate) {
-            showMessage(
-                "reportMessage",
-                "Please select a travel date.",
-                "error"
-            );
-            return;
-        }
-
-        loadReport("date", {
-            travelDate: travelDate
-        });
-    });
-}
-
-
-// PASSENGER REPORT
-
-const passengerReportBtn = getElement("passengerReportBtn");
-
-if (passengerReportBtn) {
-    passengerReportBtn.addEventListener("click", function() {
-        const passengerName = getValue("reportPassengerName");
-
-        if (!passengerName) {
-            showMessage(
-                "reportMessage",
-                "Please enter passenger name.",
-                "error"
-            );
-            return;
-        }
-
-        loadReport("passenger", {
-            passengerName: passengerName
-        });
-    });
-}
-
-
-// =====================================================
-// INITIAL PAGE LOAD
-// =====================================================
-
-document.addEventListener("DOMContentLoaded", function() {
-
-    console.log("Bus Booking Dashboard JavaScript loaded.");
-
-    loadBookings();
-
-    updatePaymentAmount();
-
-    const detailsSection = getElement("paymentDetailsSection");
-
-    if (detailsSection) {
-        detailsSection.style.display = "none";
-    }
-
+form?.addEventListener('submit', async event => {
+  event.preventDefault();
+  clearMessage('formMessage');
+  const booking = getFormData();
+  const validationError = validateBooking(booking);
+  if (validationError) { showMessage('formMessage', validationError, 'warning'); return; }
+  const id = $('bookingId').value;
+  const button = $('saveButton');
+  button.disabled = true; button.textContent = id ? 'Updating…' : 'Saving…';
+  try {
+    await apiRequest(id ? `${API}/${id}` : API, { method: id ? 'PUT' : 'POST', body: JSON.stringify(booking) });
+    if (id) { location.href = '/manage.html?updated=1'; return; }
+    resetForm();
+    showMessage('formMessage', id ? 'Booking updated successfully.' : 'Booking saved successfully.', 'success');
+  } catch (error) {
+    showMessage('formMessage', error.message || 'Unable to save this booking.', 'error');
+  } finally {
+    button.disabled = false;
+    button.innerHTML = 'Save booking <span>→</span>';
+    if ($('bookingId').value) button.textContent = 'Update booking';
+  }
 });
+
+function editBooking(booking) {
+  clearMessage('formMessage');
+  $('bookingId').value = booking.bookingId;
+  ['passengerName', 'busNumber', 'source', 'destination', 'travelDate', 'seatNumber', 'ticketFare']
+    .forEach(key => $(key).value = booking[key] ?? '');
+  $('formHeading').textContent = `Edit booking #${booking.bookingId}`;
+  $('saveButton').textContent = 'Update booking';
+  $('booking-editor').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function resetForm() {
+  form.reset();
+  $('bookingId').value = '';
+  $('formHeading').textContent = 'Create a booking';
+  $('saveButton').innerHTML = 'Save booking <span>→</span>';
+  $('travelDate').min = todayISO();
+  clearMessage('formMessage');
+  document.querySelectorAll('.field input.invalid').forEach(input => input.classList.remove('invalid'));
+}
+$('resetButton')?.addEventListener('click', resetForm);
+$('showAll')?.addEventListener('click', () => { $('quickSearch').value = ''; loadBookings(); });
+$('quickSearch')?.addEventListener('input', applyQuickSearch);
+
+function askCancel(booking) {
+  const id = booking.bookingId;
+  pendingDeleteId = id;
+  $('confirmText').textContent = `Booking #${id} — ${booking.passengerName}, ${booking.source} to ${booking.destination}, ${booking.travelDate}, seat ${booking.seatNumber}. This cannot be undone.`;
+  $('confirmDialog').showModal();
+}
+$('confirmCancel')?.addEventListener('click', async event => {
+  event.preventDefault();
+  if (pendingDeleteId == null) return;
+  const id = pendingDeleteId;
+  $('confirmDialog').close();
+  pendingDeleteId = null;
+  try {
+    await apiRequest(`${API}/${id}`, { method: 'DELETE' });
+    await loadBookings();
+    showMessage('tableMessage', `Booking #${id} cancelled successfully.`, 'success');
+  } catch (error) { showMessage('tableMessage', error.message || 'Unable to cancel booking.', 'error'); }
+});
+
+function runReport(kind) {
+  let url;
+  if (kind === 'route') {
+    const source = $('reportSource').value.trim();
+    const dest = $('reportDest').value.trim();
+    if (!source || !dest) return showMessage('reportMessage', 'Enter both source and destination to run this report.', 'warning');
+    if (!/^[A-Za-z ]+$/.test(source) || !/^[A-Za-z ]+$/.test(dest)) return showMessage('reportMessage', 'Route names must contain English letters and spaces only.', 'warning');
+    if (source.toLowerCase() === dest.toLowerCase()) return showMessage('reportMessage', 'Report source and destination must be different.', 'warning');
+    url = `${API}/route?${new URLSearchParams({ source, dest })}`;
+  } else if (kind === 'date') {
+    const travelDate = $('reportDate').value;
+    if (!travelDate) return showMessage('reportMessage', 'Choose a travel date first.', 'warning');
+    url = `${API}/date?${new URLSearchParams({ travelDate })}`;
+  } else {
+    const passengerName = $('reportPassenger').value.trim();
+    if (!passengerName) return showMessage('reportMessage', 'Enter a passenger name first.', 'warning');
+    if (!/^[A-Za-z ]+$/.test(passengerName)) return showMessage('reportMessage', 'Passenger name must contain English letters and spaces only.', 'warning');
+    url = `${API}/passenger?${new URLSearchParams({ passengerName })}`;
+  }
+  clearMessage('reportMessage');
+  $('quickSearch').value = '';
+  loadBookings(url).then(() => {
+    if (!$('tableMessage').hidden && $('tableMessage').classList.contains('error')) return;
+    showMessage('reportMessage', 'Report results are displayed below.', 'success');
+    $('booking-records').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+}
+$('routeReport')?.addEventListener('click', () => runReport('route'));
+$('dateReport')?.addEventListener('click', () => runReport('date'));
+$('passengerReport')?.addEventListener('click', () => runReport('passenger'));
+
+// Prevent invalid characters as the user types, and sanitize pasted text too.
+function attachLettersOnly(input) {
+  if (!input) return;
+  input.addEventListener('beforeinput', event => {
+    if (event.inputType && event.inputType.startsWith('insert') && event.data && /[^A-Za-z ]/.test(event.data)) event.preventDefault();
+  });
+  input.addEventListener('input', () => {
+    const start = input.selectionStart;
+    const clean = input.value.replace(/[^A-Za-z ]/g, '');
+    if (clean !== input.value) {
+      input.value = clean;
+      try { input.setSelectionRange(Math.max(0, start - 1), Math.max(0, start - 1)); } catch (_) { /* date/number inputs do not support selection */ }
+    }
+  });
+  input.addEventListener('paste', event => {
+    const pasted = (event.clipboardData || window.clipboardData).getData('text');
+    if (/[^A-Za-z ]/.test(pasted)) {
+      event.preventDefault();
+      const clean = pasted.replace(/[^A-Za-z ]/g, '');
+      const start = input.selectionStart ?? input.value.length;
+      const end = input.selectionEnd ?? input.value.length;
+      input.setRangeText(clean, start, end, 'end');
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+  });
+}
+['passengerName', 'source', 'destination', 'reportSource', 'reportDest', 'reportPassenger'].forEach(id => attachLettersOnly($(id)));
+
+// City suggestions are drawn from the locations previously returned by this project's location list.
+function attachAutocomplete(inputId, listId) {
+  const input = $(inputId), list = $(listId);
+  if (!input || !list) return;
+  function close() { list.classList.remove('open'); list.replaceChildren(); }
+  function render() {
+    const query = input.value.trim().toLowerCase();
+    list.replaceChildren();
+    if (!query) return close();
+    const matches = knownLocations.filter(city => city.toLowerCase().startsWith(query) && city.toLowerCase() !== query);
+    if (!matches.length) return close();
+    matches.forEach(city => {
+      const option = document.createElement('button');
+      option.type = 'button'; option.className = 'suggestion-item'; option.textContent = city;
+      option.setAttribute('role', 'option');
+      option.addEventListener('click', () => { input.value = city; close(); });
+      list.append(option);
+    });
+    list.classList.add('open');
+  }
+  input.addEventListener('input', render);
+  input.addEventListener('focus', render);
+  input.addEventListener('keydown', event => {
+    if (event.key === 'Escape') close();
+    if (event.key === 'ArrowDown' && list.firstElementChild) { event.preventDefault(); list.firstElementChild.focus(); }
+  });
+  document.addEventListener('click', event => { if (!input.contains(event.target) && !list.contains(event.target)) close(); });
+}
+attachAutocomplete('source', 'sourceSuggestions');
+attachAutocomplete('destination', 'destinationSuggestions');
+attachAutocomplete('reportSource', 'reportSourceSuggestions');
+attachAutocomplete('reportDest', 'reportDestSuggestions');
+
+$('todayLabel').textContent = new Intl.DateTimeFormat('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }).format(new Date());
+$('yearLabel').textContent = new Date().getFullYear();
+if ($('travelDate')) $('travelDate').min = todayISO();
+if (page === 'index') apiRequest(API).then(updateStats).catch(e => showMessage('dashboardMessage', e.message, 'error'));
+if (tableBody) loadBookings(API, new URLSearchParams(location.search).has('updated') ? 'Booking updated successfully.' : '');
+if (page === 'edit') {
+ const id = new URLSearchParams(location.search).get('id');
+ $('saveButton').disabled = true;
+ if (!id || !/^\d+$/.test(id)) showMessage('formMessage', 'Select a booking from Manage Bookings first.', 'error');
+ else apiRequest(`${API}/${id}`).then(b => { editBooking(b); $('saveButton').disabled = false; }).catch(e => showMessage('formMessage', e.message, 'error'));
+}
+
+
+apiRequest('/api/v1/buses/locations').then(v => { if(Array.isArray(v)) knownLocations=v; }).catch(()=>{});

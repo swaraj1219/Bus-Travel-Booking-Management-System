@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<meta content="#101c35" name="theme-color"/>
+<title>Edit Booking | RouteWise</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&amp;family=Manrope:wght@500;600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="/css/style.css" rel="stylesheet"/>
+</head>
+<body data-page="edit">
+<div class="app-shell">
+<aside class="sidebar">
+<a aria-label="RouteWise home" class="brand" href="/index.html"><span class="brand-mark">R</span><span>routewise<small>TRAVEL MANAGEMENT</small></span></a>
+<div class="side-label">WORKSPACE</div>
+<nav aria-label="Main navigation" class="side-nav"><a class="nav-link" href="/index.html">▦  Dashboard</a><a class="nav-link" href="/book.html">＋  Book Ticket</a><a class="nav-link" href="/bookings.html">▤  View Bookings</a><a class="nav-link active" href="/manage.html">↻  Manage Bookings</a><a class="nav-link" href="/reports.html">⌕  Reports</a></nav>
+<div class="sidebar-bottom"><div class="help-card"><span class="help-icon">✦</span><strong>Need a hand?</strong><p>Manage bookings and review your travel records from one place.</p></div></div>
+</aside>
+<main class="main-content" id="top">
+<header class="topbar"><div><div class="eyebrow">TRAVEL OPERATIONS / EDIT BOOKING</div><h1>Edit Booking</h1><p class="subheading">Update passenger and journey information</p></div><div class="topbar-right"><div class="date-chip" id="todayLabel">Today</div></div></header>
+
+
+
+<div class="editor-layout"><section class="panel editor-panel" id="booking-editor">
+<div class="panel-heading"><div><div class="eyebrow">BOOKING DETAILS</div><h2 id="formHeading">Edit booking</h2><p>Enter passenger and journey information.</p></div><span class="heading-icon">＋</span></div>
+<div aria-live="polite" class="inline-message" hidden="" id="formMessage" role="status"></div>
+<form id="bookingForm" novalidate="">
+<input id="bookingId" type="hidden"/>
+<div class="field"><label for="passengerName">Passenger name <b>*</b></label><input autocomplete="name" id="passengerName" maxlength="100" name="passengerName" placeholder="e.g. Asha Patil" required="" type="text"/><small class="field-hint">English letters and spaces only.</small></div>
+<div class="field"><label for="busNumber">Bus number <b>*</b></label><input id="busNumber" maxlength="30" name="busNumber" placeholder="e.g. KA-19-1234" required="" type="text"/></div>
+<div class="field-row">
+<div class="field autocomplete"><label for="source">From <b>*</b></label><input autocomplete="off" id="source" maxlength="100" name="source" placeholder="Departure city" required="" type="text"/><div class="suggestions" id="sourceSuggestions" role="listbox"></div></div>
+<div class="field autocomplete"><label for="destination">To <b>*</b></label><input autocomplete="off" id="destination" maxlength="100" name="destination" placeholder="Arrival city" required="" type="text"/><div class="suggestions" id="destinationSuggestions" role="listbox"></div></div>
+</div>
+<div class="field-row">
+<div class="field"><label for="travelDate">Travel date <b>*</b></label><input id="travelDate" name="travelDate" required="" type="date"/></div>
+<div class="field"><label for="seatNumber">Seat number <b>*</b></label><input id="seatNumber" max="50" min="1" name="seatNumber" placeholder="1–50" required="" type="number"/></div>
+</div>
+<div class="field"><label for="ticketFare">Ticket fare <b>*</b></label><div class="money-input"><span>₹</span><input id="ticketFare" min="0.01" name="ticketFare" placeholder="0.00" required="" step="0.01" type="number"/></div></div>
+<div class="form-actions"><button class="btn btn-primary" id="saveButton" type="submit">Update booking</button></div>
+</form>
+<div class="secure-note"><span>✓</span> Your booking details are saved to your connected database.</div>
+</section><aside class="panel guidance"><div class="eyebrow">BEFORE YOU SAVE</div><h2>Booking checklist</h2><p>Enter the passenger’s full name and correct bus number.</p><p>Choose different departure and arrival cities. Suggestions appear as you type.</p><p>Confirm the travel date, seat number and ticket fare.</p><a href="/bookings.html">View existing bookings →</a></aside></div><footer class="footer"><span>© <span id="yearLabel"></span> RouteWise Travel Management</span><span>Simple journeys. Better organised.</span></footer>
+</main>
+</div>
+
+<script defer="" src="/js/app.js"></script>
+</body>
+</html>

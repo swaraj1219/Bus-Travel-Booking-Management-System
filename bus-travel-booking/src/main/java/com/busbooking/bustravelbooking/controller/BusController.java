@@ -53,5 +53,9 @@ public class BusController {
     public Bus addBus(@RequestBody Bus bus) {
         return service.addBus(bus);
     }
-
+ // Get all available source and destination locations
+    @GetMapping("/locations")
+    public List<String> getAllLocations() {
+        return service.getAllLocations();
+    }
 }
