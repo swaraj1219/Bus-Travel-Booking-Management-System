@@ -91,34 +91,25 @@ CREATE DATABASE bus_booking_db;
 
 ## 8. Screenshots
 
-### Dashboard
-![Dashboard](bus-travel-booking/images/Dashboard.png)
+Home page:
 
-### All Bookings
-![All Bookings](bus-travel-booking/images/All%20bookings.png)
 
-### Search Buses
-![Search Buses](bus-travel-booking/images/Search%20buses.png)
+<img width="1916" height="927" alt="ss1" src="https://github.com/user-attachments/assets/9c84140a-0008-4832-a855-7ffc735cf71f" />
 
-### Seat Selection
-![Seat Selection](bus-travel-booking/images/Seat%20selections.png)
 
-### Manage Bookings
-![Manage Bookings](bus-travel-booking/images/Manage%20bookings.png)
+<img width="1897" height="912" alt="ss2" src="https://github.com/user-attachments/assets/9763a766-1ff8-4240-a087-1a6f81b2f197" />
 
-### Payments
-![Payments](bus-travel-booking/images/Payments.png)
 
-### Fare Comparison
-![Fare Comparison](bus-travel-booking/images/Fare%20comparison.png)
+<img width="1890" height="916" alt="ss3" src="https://github.com/user-attachments/assets/ae6763e8-5ed3-451a-8f42-35569ff2ac9e" />
 
-### Coupons and Offers
-![Coupons and Offers](bus-travel-booking/images/Coupons%20%26%20Offers.png)
 
-### Booking Reports
-![Booking Reports](bus-travel-booking/images/Booking%20Reports%201.png)
 
-![Booking Reports 2](bus-travel-booking/images/Booking%20Reports2.png)
+<img width="1872" height="897" alt="ss4" src="https://github.com/user-attachments/assets/7576f593-aefd-4285-b82d-625727f0c4f2" />
+
+
+
+<img width="1902" height="907" alt="ss5" src="https://github.com/user-attachments/assets/6d5b4ed9-3fb3-438d-a589-53a016a38f17" />
+
 
 ## 9. Live Demo
 
