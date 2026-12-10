@@ -42,15 +42,77 @@ The system provides features for searching buses, selecting seats, managing book
 ## 4. Project Structure
 
 ```text
-Bus-Travel-Booking-Management-System/
+
+BusTravelBookingSystem/
 │
-├── bus-travel-booking/
-│   ├── src/
-│   ├── pom.xml
-│   ├── Dockerfile
-│   └── README.md
+├── src/
+│   ├── main/
+│   │   ├── java/
+│   │   │   └── com/example/busbooking/
+│   │   │       │
+│   │   │       ├── controller/
+│   │   │       │   ├── AuthController.java
+│   │   │       │   ├── BusController.java
+│   │   │       │   ├── BookingController.java
+│   │   │       │   ├── SeatController.java
+│   │   │       │   └── CouponController.java
+│   │   │       │
+│   │   │       ├── dto/
+│   │   │       │   ├── LoginRequest.java
+│   │   │       │   ├── RegisterRequest.java
+│   │   │       │   ├── BookingRequest.java
+│   │   │       │   └── BookingResponse.java
+│   │   │       │
+│   │   │       ├── entity/
+│   │   │       │   ├── User.java
+│   │   │       │   ├── Bus.java
+│   │   │       │   ├── Seat.java
+│   │   │       │   ├── Booking.java
+│   │   │       │   └── Coupon.java
+│   │   │       │
+│   │   │       ├── repository/
+│   │   │       │   ├── UserRepository.java
+│   │   │       │   ├── BusRepository.java
+│   │   │       │   ├── SeatRepository.java
+│   │   │       │   ├── BookingRepository.java
+│   │   │       │   └── CouponRepository.java
+│   │   │       │
+│   │   │       ├── service/
+│   │   │       │   ├── AuthService.java
+│   │   │       │   ├── AuthServiceImpl.java
+│   │   │       │   ├── BusService.java
+│   │   │       │   ├── BusServiceImpl.java
+│   │   │       │   ├── BookingService.java
+│   │   │       │   ├── BookingServiceImpl.java
+│   │   │       │   └── SeatService.java
+│   │   │       │
+│   │   │       └── BusBookingApplication.java
+│   │   │
+│   │   └── resources/
+│   │       ├── static/
+│   │       │   ├── css/
+│   │       │   │   └── style.css
+│   │       │   │
+│   │       │   ├── js/
+│   │       │   │   └── app.js
+│   │       │   │
+│   │       │   └── index.html
+│   │       │
+│   │       └── application.properties
+│   │
+│   └── test/
 │
+├── database/
+│   └── bus_booking_db.sql
+│
+├── screenshots/
+│
+├── pom.xml
+├── mvnw
+├── mvnw.cmd
+├── .gitignore
 └── README.md
+
 ```
 
 ## 5. Database Setup
